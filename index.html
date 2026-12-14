@@ -26,6 +26,7 @@ tailwind.config = {
         line:   'var(--line)',
         canvas: 'var(--canvas)',
         panel:  'var(--panel)',
+        surface:'var(--surface)',
         btnbg:  'var(--btn-bg)',
         btnfg:  'var(--btn-fg)',
       },
@@ -51,10 +52,13 @@ tailwind.config = {
   :root {
     --accent:  #5E0ED7;
     --ink:     #1A1060;
-    --muted:   rgba(26, 16, 96, .62);
-    --line:    rgba(26, 16, 96, .13);
+    --muted:   rgba(26, 16, 96, .74);
+    --line:    rgba(26, 16, 96, .12);
     --canvas:  #FFFFFF;
-    --panel:   #F5F2FF;
+    --panel:   #F6F3FF;
+    --surface: #FFFFFF;
+    --chip:    rgba(94, 14, 215, .08);
+    --cta-bg:  linear-gradient(135deg, #1A1060 0%, #3A1EA8 55%, #6A38E4 100%);
     --btn-bg:  #1A1060;
     --btn-fg:  #FFFFFF;
     --logo-ink:    #1A1060;
@@ -74,10 +78,13 @@ tailwind.config = {
     :root:not([data-theme="light"]) {
       --accent:  #CDBDFF;
       --ink:     #FFFFFF;
-      --muted:   rgba(255, 255, 255, .72);
+      --muted:   rgba(255, 255, 255, .80);
+    --surface: rgba(255, 255, 255, .07);
+    --chip:    rgba(255, 255, 255, .11);
+    --cta-bg:  linear-gradient(135deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .05));
       --line:    rgba(255, 255, 255, .18);
       --canvas:  #1A1060;
-      --panel:   rgba(255, 255, 255, .06);
+      --panel:   rgba(255, 255, 255, .05);
       --btn-bg:  #FFFFFF;
       --btn-fg:  #2A1A8A;
       --logo-ink:    #FFFFFF;
@@ -94,10 +101,13 @@ tailwind.config = {
   :root[data-theme="dark"] {
     --accent:  #CDBDFF;
     --ink:     #FFFFFF;
-    --muted:   rgba(255, 255, 255, .72);
+    --muted:   rgba(255, 255, 255, .80);
+    --surface: rgba(255, 255, 255, .07);
+    --chip:    rgba(255, 255, 255, .11);
+    --cta-bg:  linear-gradient(135deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .05));
     --line:    rgba(255, 255, 255, .18);
     --canvas:  #1A1060;
-    --panel:   rgba(255, 255, 255, .06);
+    --panel:   rgba(255, 255, 255, .05);
     --btn-bg:  #FFFFFF;
     --btn-fg:  #2A1A8A;
     --logo-ink:    #FFFFFF;
@@ -119,6 +129,10 @@ tailwind.config = {
 
   /* أرضية ثابتة خلف الصفحة كلها — بديل background-attachment الذي يتعطل على iOS */
   .site-bg { position: fixed; inset: 0; z-index: 0; background: var(--bg-image); pointer-events: none; }
+
+  /* فقرات بلا أسطر يتيمة، وعناوين متوازنة الأسطر */
+  p, li, dd { text-wrap: pretty; }
+  h1, h2, h3 { text-wrap: balance; }
 
   .latin { font-variant-numeric: tabular-nums; letter-spacing: .06em; }
   .ar    { letter-spacing: 0; }
@@ -214,12 +228,10 @@ const waLink = (msg) =>
 
 /* أرقام قابلة للإثبات — استبدلها بعدد الحملات والعملاء الحقيقي عند توفره */
 const STATS = [
-  { plus: true,  value: '10', label: 'سنوات\nخبرة' },
-  { plus: true,  value: '8',  label: 'خدمات\nمتكاملة' },
-  { plus: true,  value: '4',  label: 'منصات\nإعلانية' },
+  { plus: true,  value: '10', label: 'سنوات خبرة' },
+  { plus: true,  value: '8',  label: 'خدمات متكاملة' },
+  { plus: true,  value: '4',  label: 'منصات إعلانية' },
 ];
-
-const HEADING = ['من الفكرة', 'إلى', 'الأثر'];
 
 /* السلايدر تحت الواجهة. كل شريحة صورة لها نسختان (عرضية للشاشات الكبيرة،
    طولية للجوال). أضف شرائح جديدة بإضافة عناصر هنا. */
@@ -372,10 +384,23 @@ const go = (id) => { window.location.hash = id ? '#/' + id : '#/'; };
 const Logo = ({ height = 40 }) => (
   <span className="block" style={{ height }} dangerouslySetInnerHTML={{ __html: LOGO_SVG }} />
 );
+const CheckIcon = (p) => <Icon {...p}><path d="m5 12.5 4.5 4.5L19 7.5" /></Icon>;
+
+const nn = (i) => String(i + 1).padStart(2, '0');
+
+/* حاوية واحدة بعرض ثابت لكل الصفحة: تمنع تمدد النص على الشاشات العريضة
+   وتجعل حواف كل الأقسام على خط واحد */
+const Container = ({ children, className = '' }) => (
+  <div className={'mx-auto w-full max-w-[1180px] px-5 sm:px-8 ' + className}>{children}</div>
+);
+
+const BTN = 'ar inline-flex items-center justify-center gap-2.5 rounded-full px-7 py-3.5 text-[15px] font-heavy transition-transform duration-300 hover:scale-[1.03] ';
+const BTN_PRIMARY = BTN + 'bg-btnbg text-btnfg shadow-lg shadow-black/10';
+const BTN_GHOST = BTN + 'border border-line bg-surface text-ink';
 
 const RoundButton = ({ label, onClick, children, className = '' }) => (
   <button type="button" onClick={onClick} aria-label={label}
-    className={'grid h-10 w-10 shrink-0 place-items-center rounded-full bg-btnbg text-btnfg shadow-lg shadow-black/10 transition-transform duration-300 hover:scale-105 ' + className}>
+    className={'grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink transition-transform duration-300 hover:scale-105 ' + className}>
     {children}
   </button>
 );
@@ -400,7 +425,7 @@ function ThemeToggle() {
 const Hamburger = ({ onClick }) => (
   <RoundButton label="فتح فهرس الأقسام" onClick={onClick}>
     <span className="flex flex-col gap-1">
-      <span className="block h-0.5 w-4 bg-btnfg" /><span className="block h-0.5 w-4 bg-btnfg" /><span className="block h-0.5 w-4 bg-btnfg" />
+      <span className="block h-0.5 w-4 bg-ink" /><span className="block h-0.5 w-4 bg-ink" /><span className="block h-0.5 w-4 bg-ink" />
     </span>
   </RoundButton>
 );
@@ -417,127 +442,150 @@ function MenuOverlay({ open, onClose, sections, current }) {
   return (
     <AnimatePresence>
       {open && (
-        <motion.div className="fixed inset-0 z-50 flex flex-col overflow-y-auto px-5 pb-8 pt-5 sm:px-8 md:px-12"
-          style={{ background: 'var(--canvas)' }}
+        <motion.div className="fixed inset-0 z-50 overflow-y-auto" style={{ background: 'var(--canvas)' }}
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.28, ease: EASE }}>
           <div className="site-bg" style={{ position: 'absolute' }} aria-hidden="true" />
-          <div className="relative flex items-center justify-between">
-            <button type="button" onClick={() => { onClose(); go(''); }} className="flex items-center gap-3" aria-label="الصفحة الكاملة">
-              <Logo height={40} />
-            </button>
-            <RoundButton label="إغلاق الفهرس" onClick={onClose}><XIcon size={18} /></RoundButton>
-          </div>
+          <Container className="relative flex min-h-full flex-col pb-8">
+            <div className="flex h-[72px] items-center justify-between">
+              <button type="button" onClick={() => { onClose(); go(''); }} aria-label="الصفحة الرئيسية"><Logo height={40} /></button>
+              <RoundButton label="إغلاق الفهرس" onClick={onClose}><XIcon size={18} /></RoundButton>
+            </div>
 
-          <nav className="relative mt-12 flex flex-col md:mt-16">
-            {sections.map((s, i) => (
-              <motion.button key={s.id} type="button" onClick={() => { onClose(); go(s.id); }}
-                className="group flex items-baseline gap-4 border-t border-line py-4 text-start last:border-b sm:gap-6 sm:py-5"
-                initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.04 + i * 0.045, duration: 0.4, ease: EASE }}>
-                <span className="latin shrink-0 text-xs font-medium text-accent" dir="ltr">{String(i + 1).padStart(2, '0')}</span>
-                <span className={'ar flex-1 text-2xl font-heavy transition-colors duration-200 sm:text-3xl ' +
-                                 (current === s.id ? 'text-accent' : 'text-ink group-hover:text-accent')}>{s.label}</span>
-                <span className="shrink-0 text-muted transition-transform duration-300 group-hover:-translate-y-1 group-hover:-translate-x-1"><OutArrow size={18} /></span>
-              </motion.button>
-            ))}
-          </nav>
+            <p className="ar mt-8 text-[13px] font-medium text-accent">فهرس الأقسام</p>
+            <nav className="mt-4 grid border-b border-line md:grid-cols-2 md:gap-x-14">
+              {sections.map((s, i) => (
+                <motion.button key={s.id} type="button" onClick={() => { onClose(); go(s.id); }}
+                  className="group flex items-center gap-4 border-t border-line py-4 text-start"
+                  initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.03 + i * 0.035, duration: 0.35, ease: EASE }}>
+                  <span className="latin w-7 shrink-0 text-xs font-medium text-accent" dir="ltr">{nn(i)}</span>
+                  <span className={'ar flex-1 text-xl font-heavy transition-colors duration-200 sm:text-2xl ' +
+                                   (current === s.id ? 'text-accent' : 'text-ink group-hover:text-accent')}>{s.label}</span>
+                  <span className="shrink-0 text-muted transition-transform duration-300 group-hover:-translate-x-1"><Chevron size={18} /></span>
+                </motion.button>
+              ))}
+            </nav>
 
-          <div className="relative mt-auto flex flex-wrap items-end justify-between gap-4 pt-10">
-            <a href={waLink()} target="_blank" rel="noopener noreferrer" className="ar inline-flex items-center gap-2 text-xl font-heavy text-accent">
-              لنعمل معاً <OutArrow size={20} />
-            </a>
-            <p className="ar text-xs font-medium text-muted">{BRAND.disciplines.join(' · ')}</p>
-          </div>
+            <div className="mt-auto flex flex-wrap items-center justify-between gap-4 pt-10">
+              <a href={waLink()} target="_blank" rel="noopener noreferrer" className={BTN_PRIMARY}>
+                <WaIcon size={18} /> اطلب عرض سعر
+              </a>
+              <p className="ar text-xs font-medium text-muted">{BRAND.disciplines.join(' · ')}</p>
+            </div>
+          </Container>
         </motion.div>
       )}
     </AnimatePresence>
   );
 }
 
+/* روابط الشريط العلوي — أهم خمسة أقسام؛ البقية في الفهرس */
+const NAV_IDS = ['about', 'services', 'process', 'sectors', 'contact'];
+
 function Header({ sections, onOpenMenu, current }) {
+  const [solid, setSolid] = useState(false);
+  useEffect(() => {
+    const on = () => setSolid(window.scrollY > 24);
+    on();
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, []);
+  const links = NAV_IDS.map((id) => sections.find((s) => s.id === id)).filter(Boolean);
+
   return (
-    <header className="relative z-20 flex items-center justify-between px-5 pt-5 sm:px-8 md:px-12 md:pt-6">
-      <motion.button type="button" onClick={() => go('')} variants={fadeDown} initial="hidden" animate="show" custom={0}
-                     className="block" aria-label="الصفحة الكاملة">
-        <Logo height={44} />
-      </motion.button>
+    <header className={'fixed inset-x-0 top-0 z-40 border-b transition-colors duration-300 ' + (solid ? 'border-line backdrop-blur-xl' : 'border-transparent')}
+            style={solid ? { background: 'rgba(var(--scrim), .86)' } : undefined}>
+      <Container className="flex h-[72px] items-center justify-between gap-4">
+        <button type="button" onClick={() => go('')} className="block shrink-0" aria-label="الصفحة الرئيسية">
+          <Logo height={42} />
+        </button>
 
-      <nav className="hidden items-center gap-8 md:flex">
-        {sections.slice(0, 4).map((s, i) => (
-          <motion.button key={s.id} type="button" onClick={() => go(s.id)}
-            variants={fadeDown} initial="hidden" animate="show" custom={i + 1}
-            className={'ar text-[15px] font-medium transition-colors duration-200 hover:text-accent ' + (current === s.id ? 'text-accent' : 'text-ink')}>
-            {s.label}
-          </motion.button>
-        ))}
-      </nav>
+        <nav className="hidden items-center gap-7 lg:flex">
+          {links.map((s) => (
+            <button key={s.id} type="button" onClick={() => go(s.id)}
+              className={'ar text-[15px] font-medium transition-colors duration-200 hover:text-accent ' + (current === s.id ? 'text-accent' : 'text-ink')}>
+              {s.label}
+            </button>
+          ))}
+        </nav>
 
-      <motion.div variants={fadeDown} initial="hidden" animate="show" custom={5} className="flex items-center gap-2">
-        <ThemeToggle />
-        <Hamburger onClick={onOpenMenu} />
-      </motion.div>
+        <div className="flex items-center gap-2">
+          <a href={waLink()} target="_blank" rel="noopener noreferrer"
+             className={BTN_PRIMARY + ' hidden !px-5 !py-2.5 !text-sm sm:inline-flex'}>
+            اطلب عرض سعر
+          </a>
+          <ThemeToggle />
+          <Hamburger onClick={onOpenMenu} />
+        </div>
+      </Container>
     </header>
   );
 }
 
 /* ═══════════════════════════════════════════════════════ الواجهة */
 
-const Stat = ({ item, index }) => (
-  <motion.div variants={fadeUp} initial="hidden" animate="show" custom={index} className="text-start">
-    <div className="latin font-heavy leading-none text-ink"
-         style={{ fontSize: 'clamp(1.7rem, 5vw, 3.6rem)', direction: 'ltr', textAlign: 'right' }}>
-      {item.plus && <span className="text-accent" style={{ fontSize: '0.5em' }}>+</span>}{item.value}
-    </div>
-    <div className="ar mt-1.5 whitespace-pre-line text-[11px] font-medium leading-tight text-muted sm:text-xs md:text-sm">{item.label}</div>
-  </motion.div>
-);
-
+/* كتلة قراءة واحدة مثبتة يميناً: وسم ← عنوان ← جملة ← زرّان ← أرقام.
+   كانت هذه العناصر موزعة على زوايا الشاشة الأربع. */
 function Hero() {
   const reduce = useReducedMotion();
+  const lines = [
+    <>من الفكرة</>,
+    <>إلى <span className="text-accent">الأثر</span></>,
+  ];
   return (
-    <>
-      {/* العربية تبدأ من اليمين: الأساسي مثبَّت يميناً، والشروح يساراً */}
-      <div className="relative z-10 flex flex-1 items-center justify-start px-5 py-8 sm:px-8 md:px-12 md:py-0">
-        <div className="flex gap-6 sm:gap-10 md:gap-12">
-          {STATS.map((item, i) => <Stat key={item.label} item={item} index={i + 2} />)}
-        </div>
-      </div>
-
-      <div className="relative z-10 flex flex-col gap-6 px-5 pb-8 sm:px-8 md:gap-12 md:px-12 md:pb-12">
-        <div className="flex flex-row-reverse items-center justify-between gap-4">
-          <motion.p variants={fadeUp} initial="hidden" animate="show" custom={5}
-            className="ar max-w-[140px] text-start text-[11px] font-medium leading-relaxed text-muted sm:max-w-[170px] sm:text-xs md:max-w-xs md:text-sm">
-            حملات تُقاس بالأرقام<br />ومحتوى يوقف التمرير<br />ونتائج تراها بنفسك
+    <section className="relative overflow-hidden">
+      <LogoBackdrop />
+      <Container className="relative z-10 flex min-h-[min(100svh,880px)] flex-col justify-center pb-10 pt-[100px]">
+        <div className="max-w-[780px]">
+          <motion.p variants={fadeUp} initial="hidden" animate="show" custom={0}
+            className="ar mb-6 inline-flex items-center gap-2.5 rounded-full border border-line bg-surface px-4 py-2 text-[13px] font-medium text-ink">
+            <span className="block h-1.5 w-1.5 rounded-full bg-accent" />
+            شركة تسويق رقمي · الرياض
           </motion.p>
-          <motion.a href={waLink()} target="_blank" rel="noopener noreferrer"
-            variants={fadeUp} initial="hidden" animate="show" custom={6}
-            className="ar group inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-lg font-heavy text-accent sm:text-xl md:text-2xl">
-            لنعمل معاً
-            <span className="transition-transform duration-300 group-hover:-translate-y-1 group-hover:-translate-x-1"><OutArrow size={22} /></span>
-          </motion.a>
-        </div>
 
-        <div className="flex flex-row-reverse items-end justify-between gap-3 sm:gap-4">
-          <motion.p variants={fadeUp} initial="hidden" animate="show" custom={7}
-            className="ar w-[130px] shrink-0 text-start text-[10px] font-medium leading-relaxed text-muted sm:w-[190px] sm:text-xs md:w-[300px] md:text-sm">
-            شركة تسويق رقمي متخصصة في إدارة الحملات الإعلانية وصناعة المحتوى
-          </motion.p>
-          {/* lineHeight 1.02 بدل 0.88: الأقل يقصّ الهمزة وذيول الحروف العربية داخل الغلاف القاصّ */}
-          <h1 className="ar text-start font-black leading-none text-ink">
-            {HEADING.map((word, i) => (
-              <span key={word} className="block overflow-hidden leading-none">
+          {/* lineHeight 1.16: الأقل منه يقصّ الهمزة وذيول الحروف العربية داخل الغلاف القاصّ */}
+          <h1 className="ar font-black text-ink">
+            {lines.map((line, i) => (
+              <span key={i} className="block overflow-hidden">
                 <motion.span className="block"
-                  style={{ fontSize: 'clamp(2.4rem, 9.5vw, 9.5rem)', lineHeight: 1.02, paddingBottom: '0.06em' }}
+                  style={{ fontSize: 'clamp(2.9rem, 7.2vw, 6rem)', lineHeight: 1.16, paddingBottom: '0.08em' }}
                   initial={reduce ? { y: 0 } : { y: '110%' }} animate={{ y: 0 }}
-                  transition={{ delay: 0.4 + i * 0.14, duration: 0.7, ease: EASE }}>
-                  {word}
+                  transition={{ delay: 0.25 + i * 0.14, duration: 0.7, ease: EASE }}>
+                  {line}
                 </motion.span>
               </span>
             ))}
           </h1>
+
+          <motion.p variants={fadeUp} initial="hidden" animate="show" custom={4}
+            className="ar mt-6 max-w-[52ch] text-[17px] leading-[1.95] text-muted md:text-xl md:leading-[1.9]">
+            نحوّل ميزانيتك الإعلانية إلى عملاء: حملات مدفوعة تُدار بالأرقام، ومحتوى يوقف التمرير، ونتائج تراها بنفسك.
+          </motion.p>
+
+          <motion.div variants={fadeUp} initial="hidden" animate="show" custom={5}
+            className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <a href={waLink()} target="_blank" rel="noopener noreferrer" className={BTN_PRIMARY + ' group'}>
+              اطلب عرض سعر
+              <span className="transition-transform duration-300 group-hover:-translate-x-1"><Chevron size={18} /></span>
+            </a>
+            <button type="button" onClick={() => go('services')} className={BTN_GHOST}>تعرّف على خدماتنا</button>
+          </motion.div>
         </div>
-      </div>
-    </>
+
+        <motion.dl variants={fadeUp} initial="hidden" animate="show" custom={7}
+          className="mt-10 grid max-w-[780px] grid-cols-3 border-t border-line pt-7 md:mt-12">
+          {STATS.map((item, i) => (
+            <div key={item.label} className={i ? 'border-s border-line ps-5 sm:ps-8' : ''}>
+              <dd className="latin font-black leading-none text-ink"
+                  style={{ fontSize: 'clamp(1.9rem, 4.4vw, 3.1rem)', direction: 'ltr', textAlign: 'right' }}>
+                {item.plus && <span className="text-accent" style={{ fontSize: '0.55em' }}>+</span>}{item.value}
+              </dd>
+              <dt className="ar mt-2.5 text-[13px] font-medium text-muted sm:text-[15px]">{item.label}</dt>
+            </div>
+          ))}
+        </motion.dl>
+      </Container>
+    </section>
   );
 }
 
@@ -588,101 +636,169 @@ function Slider({ slides }) {
   };
 
   return (
-    <section className="relative z-10 px-5 py-8 sm:px-8 md:px-12 md:py-12" aria-roledescription="carousel" aria-label="بنرات أفناد">
-      <div className="relative overflow-hidden rounded-[28px] shadow-2xl shadow-black/20"
-           style={{ aspectRatio: 'var(--slide-ratio, 16 / 9)' }}
-           onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
-           onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}
-           onKeyDown={onKey} tabIndex={0}>
-        <style>{`@media (max-width: 639px) { [aria-roledescription="carousel"] > div { --slide-ratio: 9 / 16; } }`}</style>
+    <section className="relative z-10" aria-roledescription="carousel" aria-label="بنرات أفناد">
+      <Container className="py-10 md:py-16">
+        <div className="afnad-slide relative overflow-hidden rounded-[28px] shadow-2xl shadow-black/20"
+             onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
+             onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}
+             onKeyDown={onKey} tabIndex={0}>
+          <style>{`.afnad-slide { aspect-ratio: 16 / 9; } @media (max-width: 639px) { .afnad-slide { aspect-ratio: 9 / 16; } }`}</style>
 
-        <AnimatePresence initial={false} custom={dir} mode="popLayout">
-          <motion.div key={index} custom={dir} variants={variants}
-            initial="enter" animate="center" exit="exit"
-            transition={{ duration: 0.6, ease: EASE }}
-            drag={count > 1 ? 'x' : false} dragConstraints={{ left: 0, right: 0 }} dragElastic={0.12}
-            onDragEnd={(e, info) => { if (info.offset.x < -60) step(1); else if (info.offset.x > 60) step(-1); }}
-            className="absolute inset-0 cursor-grab active:cursor-grabbing">
-            <picture>
-              <source media="(max-width: 639px)" srcSet={slides[index].portrait} />
-              <img src={slides[index].landscape} alt={slides[index].alt}
-                   className="h-full w-full object-cover" draggable="false" />
-            </picture>
-          </motion.div>
-        </AnimatePresence>
+          <AnimatePresence initial={false} custom={dir} mode="popLayout">
+            <motion.div key={index} custom={dir} variants={variants}
+              initial="enter" animate="center" exit="exit"
+              transition={{ duration: 0.6, ease: EASE }}
+              drag={count > 1 ? 'x' : false} dragConstraints={{ left: 0, right: 0 }} dragElastic={0.12}
+              onDragEnd={(e, info) => { if (info.offset.x < -60) step(1); else if (info.offset.x > 60) step(-1); }}
+              className={'absolute inset-0 ' + (count > 1 ? 'cursor-grab active:cursor-grabbing' : '')}>
+              <picture>
+                <source media="(max-width: 639px)" srcSet={slides[index].portrait} />
+                <img src={slides[index].landscape} alt={slides[index].alt}
+                     className="h-full w-full object-cover" draggable="false" />
+              </picture>
+            </motion.div>
+          </AnimatePresence>
 
-        {count > 1 && (
-          <>
-            <div className="absolute inset-x-0 bottom-5 z-10 flex items-center justify-center gap-2">
-              {slides.map((_, i) => (
-                <button key={i} type="button" aria-label={'الشريحة ' + (i + 1)} onClick={() => setIndex([i, i > index ? 1 : -1])}
-                  className={'h-1.5 rounded-full bg-white transition-all duration-300 ' + (i === index ? 'w-8 opacity-100' : 'w-3 opacity-50 hover:opacity-80')} />
-              ))}
-            </div>
-            <button type="button" aria-label="الشريحة التالية" onClick={() => step(1)}
-              className="absolute start-auto end-4 top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-[#2A1A8A] shadow-lg transition-transform hover:scale-105 sm:grid"
-              style={{ insetInlineStart: '1rem', insetInlineEnd: 'auto' }}>
-              <Chevron size={20} />
-            </button>
-            <button type="button" aria-label="الشريحة السابقة" onClick={() => step(-1)}
-              className="absolute top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-[#2A1A8A] shadow-lg transition-transform hover:scale-105 sm:grid"
-              style={{ insetInlineEnd: '1rem' }}>
-              <span className="inline-block rotate-180"><Chevron size={20} /></span>
-            </button>
-          </>
-        )}
-      </div>
+          {count > 1 && (
+            <>
+              <div className="absolute inset-x-0 bottom-5 z-10 flex items-center justify-center gap-2">
+                {slides.map((_, i) => (
+                  <button key={i} type="button" aria-label={'الشريحة ' + (i + 1)} onClick={() => setIndex([i, i > index ? 1 : -1])}
+                    className={'h-1.5 rounded-full bg-white transition-all duration-300 ' + (i === index ? 'w-8 opacity-100' : 'w-3 opacity-50 hover:opacity-80')} />
+                ))}
+              </div>
+              <button type="button" aria-label="الشريحة التالية" onClick={() => step(1)}
+                className="absolute top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-[#2A1A8A] shadow-lg transition-transform hover:scale-105 sm:grid"
+                style={{ insetInlineEnd: '1rem' }}>
+                <Chevron size={20} />
+              </button>
+              <button type="button" aria-label="الشريحة السابقة" onClick={() => step(-1)}
+                className="absolute top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-[#2A1A8A] shadow-lg transition-transform hover:scale-105 sm:grid"
+                style={{ insetInlineStart: '1rem' }}>
+                <span className="inline-block rotate-180"><Chevron size={20} /></span>
+              </button>
+            </>
+          )}
+        </div>
+      </Container>
     </section>
   );
 }
 
 /* ═══════════════════════════════════════════ لبنات محتوى الأقسام */
 
-const Lede = ({ children, className = '' }) => (
-  <p className={'ar max-w-[62ch] text-base font-normal leading-loose text-muted md:text-lg ' + className}>{children}</p>
-);
-const Prose = ({ items }) => (
-  <div className="ar flex max-w-[62ch] flex-col gap-4 text-[15px] leading-loose text-muted md:text-base">
-    {items.map((p, i) => <p key={i}>{p}</p>)}
+/* سلّم طباعي واحد للصفحة كلها:
+   عنوان قسم 28→42px · عنوان بطاقة 19→21px · نص 16→17px بتباعد أسطر 1.95 */
+const T_BODY = 'ar text-base leading-[1.95] text-muted md:text-[17px]';
+const T_CARD_TITLE = 'ar text-[19px] font-heavy leading-[1.5] text-ink md:text-[21px]';
+
+const Card = ({ children, className = '' }) => (
+  <div className={'h-full rounded-3xl border border-line bg-surface p-6 transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-accent hover:shadow-xl hover:shadow-black/5 md:p-8 ' + className}>
+    {children}
   </div>
 );
-const Row = ({ index, title, children, tight }) => (
-  <div className={'group/row -mx-3 flex flex-col gap-2 rounded-2xl border-t border-line px-3 transition-colors duration-300 hover:bg-panel sm:flex-row sm:gap-8 ' + (tight ? 'py-4' : 'py-6 md:py-8')}>
-    {index != null && <span className="latin shrink-0 text-xs font-medium text-accent sm:w-14" dir="ltr">{index}</span>}
-    <h3 className="ar shrink-0 text-lg font-heavy text-ink sm:w-64 md:w-80 md:text-xl">{title}</h3>
-    <div className="ar flex-1 text-[15px] leading-loose text-muted">{children}</div>
+
+const Badge = ({ children }) => (
+  <span className="latin grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[var(--chip)] text-sm font-heavy text-accent" dir="ltr">{children}</span>
+);
+
+const Prose = ({ items, lead = false }) => (
+  <div className="flex max-w-[60ch] flex-col gap-5">
+    {items.map((p, i) => (
+      <p key={i} className={lead && i === 0
+        ? 'ar text-[19px] font-medium leading-[1.9] text-ink md:text-[22px] md:leading-[1.85]'
+        : T_BODY}>{p}</p>
+    ))}
   </div>
 );
-const Bullets = ({ items, cols = 2 }) => (
-  <ul className={'ar grid gap-x-8 gap-y-3 ' + (cols === 2 ? 'sm:grid-cols-2' : '')}>
+
+const Checks = ({ items, cols = 2 }) => (
+  <ul className={'grid gap-x-8 gap-y-3.5 ' + (cols === 2 ? 'sm:grid-cols-2' : '')}>
     {items.map((x) => (
-      <li key={x} className="flex items-start gap-3 text-[15px] leading-relaxed text-muted">
-        <span className="mt-2 block h-1.5 w-1.5 shrink-0 rotate-45 bg-accent" /><span>{x}</span>
+      <li key={x} className="ar flex items-start gap-3 text-base leading-[1.75] text-ink">
+        <span className="mt-1 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[var(--chip)] text-accent"><CheckIcon size={12} /></span>
+        <span>{x}</span>
       </li>
     ))}
   </ul>
 );
-const Aside = ({ children, second }) => (
-  <div className={second ? 'border-t border-line pt-8 lg:border-s lg:border-t-0 lg:pt-0 lg:ps-16' : ''}>{children}</div>
+
+const Chips = ({ items }) => (
+  <ul className="flex flex-wrap gap-2">
+    {items.map((x) => (
+      <li key={x} className="ar rounded-full bg-[var(--chip)] px-3.5 py-1.5 text-[13.5px] font-medium leading-[1.6] text-ink">{x}</li>
+    ))}
+  </ul>
 );
+
+/* رأس القسم: العنوان يميناً والجملة التمهيدية يساراً على خط سفلي واحد */
+function SectionHead({ index, eyebrow, title, lede, onOpen, as: H = 'h2', large = false }) {
+  return (
+    <div className="mb-10 grid gap-5 md:mb-14 md:grid-cols-12 md:items-end md:gap-12">
+      <div className="md:col-span-7">
+        <div className="mb-4 flex items-center gap-3">
+          <span className="block h-px w-8 bg-accent" />
+          <span className="latin text-xs font-medium text-accent" dir="ltr">{nn(index)}</span>
+          <span className="ar text-[13px] font-medium text-accent">{eyebrow}</span>
+        </div>
+        <H className={'ar font-black text-ink ' + (large
+          ? 'text-[2rem] leading-[1.35] sm:text-5xl sm:leading-[1.3] md:text-[3.4rem]'
+          : 'text-[1.75rem] leading-[1.4] sm:text-4xl sm:leading-[1.35] md:text-[2.6rem]')}>{title}</H>
+      </div>
+      {(lede || onOpen) && (
+        <div className="md:col-span-5">
+          {lede && <p className={T_BODY}>{lede}</p>}
+          {onOpen && (
+            <button type="button" onClick={onOpen}
+              className={'ar group inline-flex items-center gap-1.5 text-sm font-heavy text-accent ' + (lede ? 'mt-4' : '')}>
+              عرض القسم في صفحة مستقلة
+              <span className="transition-transform duration-300 group-hover:-translate-x-1"><Chevron size={15} /></span>
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 
 /* ═══════════════════════════════════════════════ محتوى كل قسم */
 
 const AboutBody = () => (
-  <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
-    <Prose items={[
-      'أفناد سنا شركة تسويق رقمي متخصصة في إدارة الحملات الإعلانية وصناعة المحتوى. نعمل مع الشركات والعلامات التجارية والمتاجر الإلكترونية من خلال فريق متكامل من المختصين في الإعلانات المدفوعة والمحتوى والتصميم والإنتاج.',
-      'نساعد عملاءنا على الوصول إلى الجمهور الصحيح، بالرسالة الصحيحة، عبر المنصة الصحيحة — ثم نحوّل هذا الوصول إلى تفاعل، ومبيعات، ونمو يمكن قياسه.',
-      'نعتمد في عملنا على البيانات: نفهم السوق، نحدد الجمهور، نبني الحملة والمحتوى، ثم نقيس كل رقم ونطوّر باستمرار. لا نبيع انطباعات؛ نبيع نتائج.',
-    ]} />
-    <Aside second>
-      <h3 className="ar mb-5 text-xl font-heavy text-accent">قصتنا</h3>
-      <Prose items={[
-        'بدأت قصة أفناد سنا من خبرة ميدانية تمتد لأكثر من عشر سنوات في التسويق وإدارة الحملات، تعلّمنا خلالها أن الإعلان الجيد ليس الأجمل، بل الذي يصل إلى الشخص المناسب في اللحظة المناسبة ويدفعه للفعل.',
-        'رأينا كثيراً من الميزانيات تُصرف على حملات بلا استهداف ومحتوى بلا هدف. فأسسنا أفناد سنا لتكون شريكاً يجمع بين الإبداع والأرقام: فكرة قوية، وتنفيذ متقن، وقياس صادق.',
-        'اليوم نعمل مع شركات وعلامات تجارية ومتاجر إلكترونية في قطاعات مختلفة، بمنهجية واحدة: نفهم، نخطط، ننفذ، نقيس، ونطوّر.',
+  <div className="grid gap-8 lg:grid-cols-12 lg:gap-12">
+    <div className="lg:col-span-7">
+      <Prose lead items={[
+        'أفناد سنا شركة تسويق رقمي متخصصة في إدارة الحملات الإعلانية وصناعة المحتوى.',
+        'نعمل مع الشركات والعلامات التجارية والمتاجر الإلكترونية من خلال فريق متكامل من المختصين في الإعلانات المدفوعة والمحتوى والتصميم والإنتاج.',
+        'نساعد عملاءنا على الوصول إلى الجمهور الصحيح، بالرسالة الصحيحة، عبر المنصة الصحيحة — ثم نحوّل هذا الوصول إلى تفاعل، ومبيعات، ونمو يمكن قياسه.',
+        'نعتمد في عملنا على البيانات: نفهم السوق، نحدد الجمهور، نبني الحملة والمحتوى، ثم نقيس كل رقم ونطوّر باستمرار. لا نبيع انطباعات؛ نبيع نتائج.',
       ]} />
-    </Aside>
+    </div>
+    <Rise delay={0.08} className="lg:col-span-5">
+      <Card>
+        <h3 className="ar mb-5 text-[13px] font-medium text-accent">قصتنا</h3>
+        <Prose items={[
+          'بدأت قصة أفناد سنا من خبرة ميدانية تمتد لأكثر من عشر سنوات في التسويق وإدارة الحملات، تعلّمنا خلالها أن الإعلان الجيد ليس الأجمل، بل الذي يصل إلى الشخص المناسب في اللحظة المناسبة ويدفعه للفعل.',
+          'رأينا كثيراً من الميزانيات تُصرف على حملات بلا استهداف ومحتوى بلا هدف. فأسسنا أفناد سنا لتكون شريكاً يجمع بين الإبداع والأرقام: فكرة قوية، وتنفيذ متقن، وقياس صادق.',
+        ]} />
+      </Card>
+    </Rise>
+  </div>
+);
+
+const ServicesBody = () => (
+  <div className="grid gap-5 md:grid-cols-2">
+    {SERVICES.map((s, i) => (
+      <Rise key={s.t} delay={(i % 2) * 0.06}>
+        <Card className="flex flex-col gap-5">
+          <div className="flex items-center gap-4">
+            <Badge>{nn(i)}</Badge>
+            <h3 className={T_CARD_TITLE}>{s.t}</h3>
+          </div>
+          <p className={T_BODY}>{s.s}</p>
+          <div className="mt-auto border-t border-line pt-5"><Chips items={s.i} /></div>
+        </Card>
+      </Rise>
+    ))}
   </div>
 );
 
@@ -693,47 +809,16 @@ const WHY = [
   ['إبداع مرتبط بالنتيجة', 'نوازن بين جودة الفكرة وجمال التنفيذ وتحقيق الهدف التسويقي.'],
   ['شراكة مستمرة', 'نؤمن أن نجاح المشروع لا ينتهي عند التسليم، بل يستمر من خلال المتابعة والتطوير.'],
 ];
+/* خمسة عناصر على شبكة من ستة أعمدة: اثنان عريضان ثم ثلاثة — لا يبقى عنصر يتيم في صف */
 const WhyBody = () => (
-  <div className="flex flex-col border-b border-line">
-    {WHY.map(([t, d], i) => <Rise key={t} delay={i * 0.04}><Row index={String(i + 1).padStart(2, '0')} title={t}>{d}</Row></Rise>)}
-  </div>
-);
-
-const SECTORS = [
-  ['الشركات والعلامات التجارية', 'شركات وعلامات تجارية تريد حضوراً رقمياً يترجم إلى عملاء ومبيعات.',
-   ['بناء العلامة التجارية وتثبيتها في السوق','حملات إعلانية موجّهة بدقة','محتوى يعبّر عن العلامة ويبيع','إدارة احترافية لحسابات التواصل','إنتاج مرئي بجودة إعلانية','تقارير أداء شفافة وقابلة للقراءة']],
-  ['المتاجر الإلكترونية والمشاريع الناشئة', 'متاجر ومشاريع تحتاج نمواً سريعاً بميزانية محسوبة وعائد واضح.',
-   ['حملات تحويل وإعادة استهداف','صفحات هبوط تحوّل الزائر إلى مشترٍ','محتوى منتجات وعروض موسمية','تحسين المتجر وتجربة الشراء','رسائل واتساب وSMS للعملاء','قياس تكلفة الاستحواذ والعائد']],
-];
-const SectorsBody = () => (
-  <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
-    {SECTORS.map(([name, desc, points], i) => (
-      <Rise key={name} delay={i * 0.06}>
-        <Aside second={i === 1}>
-          <h3 className="ar text-2xl font-heavy text-ink md:text-3xl">{name}</h3>
-          <p className="ar mt-3 text-[15px] leading-loose text-muted">{desc}</p>
-          <p className="ar mb-4 mt-8 text-xs font-medium text-accent">ما نقدمه لها</p>
-          <Bullets items={points} cols={1} />
-        </Aside>
-      </Rise>
-    ))}
-  </div>
-);
-
-const ServicesBody = () => (
-  <div className="flex flex-col border-b border-line">
-    {SERVICES.map((s, i) => (
-      <Rise key={s.t} delay={i * 0.03}>
-        <Row index={String(i + 1).padStart(2, '0')} title={s.t}>
-          <p>{s.s}</p>
-          <details className="group mt-3">
-            <summary className="ar inline-flex cursor-pointer list-none items-center gap-2 text-[13px] font-medium text-accent">
-              <span className="group-open:hidden">تشمل الخدمة</span><span className="hidden group-open:inline">إخفاء التفاصيل</span>
-              <span className="transition-transform duration-300 group-open:rotate-90"><Chevron size={14} /></span>
-            </summary>
-            <div className="mt-4"><Bullets items={s.i} /></div>
-          </details>
-        </Row>
+  <div className="grid gap-5 md:grid-cols-6">
+    {WHY.map(([t, d], i) => (
+      <Rise key={t} delay={i * 0.05} className={i < 2 ? 'md:col-span-3' : 'md:col-span-2'}>
+        <Card>
+          <Badge>{nn(i)}</Badge>
+          <h3 className={T_CARD_TITLE + ' mt-5'}>{t}</h3>
+          <p className={T_BODY + ' mt-2.5'}>{d}</p>
+        </Card>
       </Rise>
     ))}
   </div>
@@ -745,23 +830,39 @@ const PROCESS = [
   ['اختيار القنوات', 'نحدد الوسائل الأنسب لكل شريحة وجمهور.'], ['التنفيذ والنشر', 'نطلق الحملات وننفذ المحتوى وفق الخطة.'],
   ['المتابعة والتقييم', 'نراقب الأداء ونحلل النتائج.'], ['التقرير والتطوير', 'نقدم النتائج والتوصيات ونطور الخطوات القادمة.'],
 ];
+/* الترقيم هنا تسلسل حقيقي: كل خطوة تسبق التي بعدها */
 const ProcessBody = () => (
-  <div className="flex flex-col border-b border-line">
-    {PROCESS.map(([t, d], i) => <Rise key={t} delay={i * 0.03}><Row index={String(i + 1).padStart(2, '0')} title={t} tight>{d}</Row></Rise>)}
-  </div>
+  <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    {PROCESS.map(([t, d], i) => (
+      <li key={t}>
+        <Rise delay={(i % 4) * 0.05} className="h-full">
+          <Card className="!p-6">
+            <span className="latin block text-[2.1rem] font-black leading-none text-accent" dir="ltr" style={{ textAlign: 'right' }}>{nn(i)}</span>
+            <h3 className="ar mt-5 text-lg font-heavy leading-[1.5] text-ink">{t}</h3>
+            <p className="ar mt-2 text-[15px] leading-[1.9] text-muted">{d}</p>
+          </Card>
+        </Rise>
+      </li>
+    ))}
+  </ol>
 );
 
-const CHANNELS = [
-  ['وسائل التواصل الاجتماعي', 'الوصول والتفاعل وبناء مجتمع حول علامتك التجارية.'], ['الرسائل', 'الرسائل النصية وواتساب للوصول المباشر إلى الجمهور.'],
-  ['المواقع والمتاجر الإلكترونية', 'تحويل الحضور الرقمي إلى تجربة متكاملة.'], ['الحملات الرقمية', 'الوصول إلى شرائح محددة وتحقيق أهداف قابلة للقياس.'],
+const SECTORS = [
+  ['الشركات والعلامات التجارية', 'شركات وعلامات تجارية تريد حضوراً رقمياً يترجم إلى عملاء ومبيعات.',
+   ['بناء العلامة التجارية وتثبيتها في السوق','حملات إعلانية موجّهة بدقة','محتوى يعبّر عن العلامة ويبيع','إدارة احترافية لحسابات التواصل','إنتاج مرئي بجودة إعلانية','تقارير أداء شفافة وقابلة للقراءة']],
+  ['المتاجر الإلكترونية والمشاريع الناشئة', 'متاجر ومشاريع تحتاج نمواً سريعاً بميزانية محسوبة وعائد واضح.',
+   ['حملات تحويل وإعادة استهداف','صفحات هبوط تحوّل الزائر إلى مشترٍ','محتوى منتجات وعروض موسمية','تحسين المتجر وتجربة الشراء','رسائل واتساب وSMS للعملاء','قياس تكلفة الاستحواذ والعائد']],
 ];
-const ChannelsBody = () => (
-  <div className="grid gap-x-16 gap-y-0 border-b border-line sm:grid-cols-2">
-    {CHANNELS.map(([t, d], i) => (
-      <Rise key={t} delay={i * 0.05}>
-        <div className="flex flex-col gap-2 border-t border-line py-6">
-          <h3 className="ar text-lg font-heavy text-ink">{t}</h3><p className="ar text-[15px] leading-loose text-muted">{d}</p>
-        </div>
+const SectorsBody = () => (
+  <div className="grid gap-5 lg:grid-cols-2">
+    {SECTORS.map(([name, desc, points], i) => (
+      <Rise key={name} delay={i * 0.06}>
+        <Card>
+          <h3 className="ar text-2xl font-black leading-[1.45] text-ink md:text-[1.75rem]">{name}</h3>
+          <p className={T_BODY + ' mt-3'}>{desc}</p>
+          <p className="ar mb-5 mt-7 border-t border-line pt-6 text-[13px] font-medium text-accent">ما نقدمه لها</p>
+          <Checks items={points} cols={1} />
+        </Card>
       </Rise>
     ))}
   </div>
@@ -772,32 +873,50 @@ const OUTCOMES = [
   ['للمتاجر والمشاريع الناشئة', ['زيارات مؤهلة للمتجر','معدل تحويل أعلى','عائد أوضح على الإنفاق الإعلاني','عملاء يعودون للشراء','إطلاق أسرع للمنتجات والعروض','دعم مباشر للنمو والمبيعات']],
 ];
 const OutcomesBody = () => (
-  <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
+  <div className="grid gap-5 lg:grid-cols-2">
     {OUTCOMES.map(([name, items], i) => (
       <Rise key={name} delay={i * 0.06}>
-        <Aside second={i === 1}>
-          <h3 className="ar mb-6 text-xl font-heavy text-accent">{name}</h3>
-          <ul className="ar flex flex-col">
-            {items.map((x) => <li key={x} className="border-t border-line py-3 text-lg font-medium text-ink last:border-b md:text-xl">{x}</li>)}
-          </ul>
-        </Aside>
+        <Card>
+          <h3 className={T_CARD_TITLE + ' mb-6'}>{name}</h3>
+          <Checks items={items} />
+        </Card>
       </Rise>
     ))}
   </div>
 );
 
+const CHANNELS = [
+  ['وسائل التواصل الاجتماعي', 'الوصول والتفاعل وبناء مجتمع حول علامتك التجارية.'], ['الرسائل', 'الرسائل النصية وواتساب للوصول المباشر إلى الجمهور.'],
+  ['المواقع والمتاجر الإلكترونية', 'تحويل الحضور الرقمي إلى تجربة متكاملة.'], ['الحملات الرقمية', 'الوصول إلى شرائح محددة وتحقيق أهداف قابلة للقياس.'],
+];
+const ChannelsBody = () => (
+  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    {CHANNELS.map(([t, d], i) => (
+      <Rise key={t} delay={i * 0.05}>
+        <Card className="!p-6">
+          <span className="block h-1.5 w-8 rounded-full bg-accent" />
+          <h3 className="ar mt-5 text-lg font-heavy leading-[1.5] text-ink">{t}</h3>
+          <p className="ar mt-2 text-[15px] leading-[1.9] text-muted">{d}</p>
+        </Card>
+      </Rise>
+    ))}
+  </div>
+);
+
+const VISION = [
+  ['رؤيتنا', 'أن نكون الشركة الأولى التي يفكر فيها أصحاب العلامات التجارية في السعودية حين يريدون حملة إعلانية تُقاس ومحتوى يُحدث فرقاً — بكفاءات مهنية، وأدوات حديثة، ومنهجية تضمن الجودة والنتيجة.'],
+  ['رسالتنا', 'نقدّم حلول تسويق رقمي متخصصة تساعد الشركات والعلامات التجارية على النمو: حملات إعلانية مبنية على البيانات، ومحتوى يعبّر عن العلامة ويبيع، وحضور رقمي متناسق يتحوّل إلى عملاء.'],
+];
 const VisionBody = () => (
-  <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
-    <Rise>
-      <h3 className="ar mb-5 text-xl font-heavy text-accent">رؤيتنا</h3>
-      <Lede>أن نكون الشركة الأولى التي يفكر فيها أصحاب العلامات التجارية في السعودية حين يريدون حملة إعلانية تُقاس ومحتوى يُحدث فرقاً — بكفاءات مهنية، وأدوات حديثة، ومنهجية تضمن الجودة والنتيجة.</Lede>
-    </Rise>
-    <Rise delay={0.06}>
-      <Aside second>
-        <h3 className="ar mb-5 text-xl font-heavy text-accent">رسالتنا</h3>
-        <Lede>نقدّم حلول تسويق رقمي متخصصة تساعد الشركات والعلامات التجارية على النمو: حملات إعلانية مبنية على البيانات، ومحتوى يعبّر عن العلامة ويبيع، وحضور رقمي متناسق يتحوّل إلى عملاء. ونطمح أن نكون الشريك الذي يُقاس نجاحه بنجاح عملائه.</Lede>
-      </Aside>
-    </Rise>
+  <div className="grid gap-5 lg:grid-cols-2">
+    {VISION.map(([t, d], i) => (
+      <Rise key={t} delay={i * 0.06}>
+        <Card>
+          <h3 className="ar mb-4 text-[13px] font-medium text-accent">{t}</h3>
+          <p className="ar text-lg font-medium leading-[2] text-ink md:text-[21px] md:leading-[1.95]">{d}</p>
+        </Card>
+      </Rise>
+    ))}
   </div>
 );
 
@@ -807,28 +926,42 @@ const VALUES = [
   ['التميز', 'نبحث دائماً عن الأفكار والحلول التي تمنح العميل قيمة إضافية.'],
 ];
 const ValuesBody = () => (
-  <div className="flex flex-col border-b border-line">
-    {VALUES.map(([t, d], i) => <Rise key={t} delay={i * 0.04}><Row index={String(i + 1).padStart(2, '0')} title={t} tight>{d}</Row></Rise>)}
+  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+    {VALUES.map(([t, d], i) => (
+      <Rise key={t} delay={i * 0.04} className={i === 4 ? 'sm:col-span-2 lg:col-span-1' : ''}>
+        <Card className="!p-6">
+          <Badge>{nn(i)}</Badge>
+          <h3 className="ar mt-5 text-lg font-heavy leading-[1.5] text-ink">{t}</h3>
+          <p className="ar mt-2 text-[15px] leading-[1.9] text-muted">{d}</p>
+        </Card>
+      </Rise>
+    ))}
   </div>
 );
 
+/* لوحة الدعوة: الكتلة الوحيدة بلون ممتلئ في الصفحة — تُصرف الجرأة هنا فقط */
 const PartnershipBody = () => (
-  <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
-    <Prose items={[
-      'نفهم أهدافكم، نشارككم التفكير، نقترح الفرص، ننفذ الحلول، نتابع النتائج، ونبحث دائماً عن الخطوة التالية التي يمكن أن تصنع فرقاً أكبر.',
-      'نجاحكم ليس مجرد نتيجة لمشروع نعمل عليه؛ بل هو امتداد لنجاحنا.',
-    ]} />
-    <Rise delay={0.06}>
-      <Aside second>
-        <p className="ar text-3xl font-black leading-snug text-ink md:text-4xl">لنَبنِ أثراً أكبر معاً</p>
-        <p className="ar mt-5 text-[15px] leading-loose text-muted">سواء كنتم علامة تجارية تريد حملة تُقاس بالأرقام، أو متجراً يبحث عن مبيعات لا مجرد مشاهدات، أو شركة تريد حضوراً رقمياً يليق بها — أفناد سنا مستعدة لتكون شريككم في الرحلة.</p>
-        <a href={waLink()} target="_blank" rel="noopener noreferrer"
-           className="ar group mt-8 inline-flex items-center gap-3 rounded-full bg-btnbg px-7 py-4 text-base font-heavy text-btnfg shadow-lg shadow-black/10 transition-transform duration-300 hover:scale-[1.03]">
-          ابدأ مشروعك معنا <span className="transition-transform duration-300 group-hover:-translate-y-1 group-hover:-translate-x-1"><OutArrow size={18} /></span>
-        </a>
-      </Aside>
-    </Rise>
-  </div>
+  <Rise>
+    <div className="relative overflow-hidden rounded-[32px] border border-line px-7 py-12 sm:px-12 md:px-16 md:py-16" style={{ background: 'var(--cta-bg)' }}>
+      <div className="grid gap-8 lg:grid-cols-12 lg:items-end lg:gap-12">
+        <div className="lg:col-span-7">
+          <p className="ar text-[2rem] font-black leading-[1.35] text-white sm:text-5xl sm:leading-[1.3]">لنَبنِ أثراً أكبر معاً</p>
+          <p className="ar mt-5 max-w-[52ch] text-base leading-[1.95] text-white/80 md:text-[17px]">
+            سواء كنتم علامة تجارية تريد حملة تُقاس بالأرقام، أو متجراً يبحث عن مبيعات لا مجرد مشاهدات، أو شركة تريد حضوراً رقمياً يليق بها — أفناد سنا مستعدة لتكون شريككم في الرحلة.
+          </p>
+        </div>
+        <div className="flex flex-col gap-3 sm:flex-row lg:col-span-5 lg:flex-col lg:items-stretch">
+          <a href={waLink()} target="_blank" rel="noopener noreferrer"
+             className={BTN + 'bg-white text-[#1A1060] shadow-xl shadow-black/20'}>
+            <WaIcon size={19} /> ابدأ مشروعك معنا
+          </a>
+          <a href={'tel:+' + BRAND.intl} className={BTN + 'border border-white/30 text-white'}>
+            <span className="latin" dir="ltr">{BRAND.phone}</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </Rise>
 );
 
 function ContactBody() {
@@ -841,49 +974,56 @@ function ContactBody() {
       form.service ? 'الخدمة: ' + form.service : '', form.message ? 'التفاصيل: ' + form.message : ''].filter(Boolean);
     window.open(waLink(lines.join('\n')), '_blank', 'noopener');
   };
-  const field = 'ar w-full border-b border-line bg-transparent py-3 text-[15px] text-ink outline-none transition-colors placeholder:text-muted focus:border-accent';
+  const field = 'ar w-full rounded-2xl border border-line bg-transparent px-4 py-3.5 text-base text-ink outline-none transition-colors placeholder:text-muted focus:border-accent';
+  const label = 'ar text-[13px] font-medium text-ink';
+  const rows = [
+    ['واتساب', BRAND.phone, waLink(), 'ltr'], ['اتصال', BRAND.phone, 'tel:+' + BRAND.intl, 'ltr'],
+    ['البريد', BRAND.email, 'mailto:' + BRAND.email, 'ltr'], ['العنوان', BRAND.address.replace(/ \| /g, ' · '), null, 'rtl'],
+  ];
 
   return (
-    <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
-      <div className="flex flex-col">
-        <Lede>املأ النموذج ليفتح لك محادثة واتساب جاهزة، أو تواصل معنا مباشرة.</Lede>
-        <dl className="ar mt-10 flex flex-col border-b border-line">
-          {[['واتساب', BRAND.phone, waLink(), 'ltr'], ['اتصال', BRAND.phone, 'tel:+' + BRAND.intl, 'ltr'],
-            ['البريد', BRAND.email, 'mailto:' + BRAND.email, 'ltr'], ['الموقع', BRAND.site, 'https://' + BRAND.site, 'ltr'],
-            ['العنوان', BRAND.address, null, 'rtl']].map(([label, value, href, d]) => (
-            <div key={label} className="flex items-baseline gap-6 border-t border-line py-4">
-              <dt className="ar w-20 shrink-0 text-xs font-medium text-muted">{label}</dt>
-              <dd className="flex-1 text-[15px] font-medium text-ink" dir={d} style={{ textAlign: 'start' }}>
-                {href ? <a href={href} target={href.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer" className="transition-colors hover:text-accent">{value}</a> : value}
-              </dd>
-            </div>
-          ))}
-        </dl>
-        <div className="mt-8 flex items-center gap-3">
-          {BRAND.social.filter((s) => s.url && s.url !== '#').length === 0 && (
-            <span className="ar text-xs text-muted">@{BRAND.handle} على</span>
-          )}
-          {BRAND.social.map((s) => { const I = SOCIAL_ICONS[s.key]; return (
-            <a key={s.key} href={s.url} aria-label={s.label} target="_blank" rel="noopener noreferrer"
-               className="grid h-9 w-9 place-items-center rounded-full border border-line text-ink transition-colors hover:border-accent hover:text-accent"><I size={16} /></a>); })}
-        </div>
+    <div className="grid gap-5 lg:grid-cols-12">
+      <div className="lg:col-span-5">
+        <Card className="flex flex-col">
+          <h3 className={T_CARD_TITLE}>تواصل مباشر</h3>
+          <dl className="mt-5 flex flex-col">
+            {rows.map(([l, value, href, d]) => (
+              <div key={l} className="flex items-baseline gap-5 border-t border-line py-4">
+                <dt className="ar w-16 shrink-0 text-[13px] font-medium text-muted">{l}</dt>
+                <dd className="flex-1 text-base font-medium leading-[1.7] text-ink" dir={d} style={{ textAlign: 'right' }}>
+                  {href ? <a href={href} target={href.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer" className="transition-colors hover:text-accent">{value}</a> : value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <div className="mt-auto flex items-center gap-2.5 border-t border-line pt-6">
+            {BRAND.social.map((s) => { const I = SOCIAL_ICONS[s.key]; return (
+              <a key={s.key} href={s.url} aria-label={s.label} target="_blank" rel="noopener noreferrer"
+                 className="grid h-10 w-10 place-items-center rounded-full border border-line text-ink transition-colors hover:border-accent hover:text-accent"><I size={17} /></a>); })}
+          </div>
+        </Card>
       </div>
 
-      <form onSubmit={compose} className="flex flex-col gap-6 border-t border-line pt-8 lg:border-s lg:border-t-0 lg:pt-0 lg:ps-16">
-        <label className="flex flex-col gap-1"><span className="ar text-xs font-medium text-muted">الاسم</span>
-          <input className={field} value={form.name} onChange={set('name')} required placeholder="اسمك الكامل" /></label>
-        <label className="flex flex-col gap-1"><span className="ar text-xs font-medium text-muted">الشركة</span>
-          <input className={field} value={form.org} onChange={set('org')} placeholder="اسم الشركة أو المتجر" /></label>
-        <label className="flex flex-col gap-1"><span className="ar text-xs font-medium text-muted">الخدمة المطلوبة</span>
-          <select className={field} value={form.service} onChange={set('service')}>
-            <option value="">اختر…</option>{SERVICES.map((s) => <option key={s.t} value={s.t}>{s.t}</option>)}
-          </select></label>
-        <label className="flex flex-col gap-1"><span className="ar text-xs font-medium text-muted">تفاصيل الطلب</span>
-          <textarea className={field + ' resize-y'} rows="3" value={form.message} onChange={set('message')} placeholder="اكتب باختصار ما تحتاجه" /></label>
-        <button type="submit" className="ar group mt-2 inline-flex items-center justify-center gap-2 rounded-full bg-btnbg px-8 py-4 text-base font-heavy text-btnfg shadow-lg shadow-black/10 transition-transform duration-300 hover:scale-[1.02]">
-          إرسال عبر واتساب <span className="transition-transform duration-300 group-hover:-translate-y-1 group-hover:-translate-x-1"><OutArrow size={18} /></span>
-        </button>
-        <p className="ar text-xs text-muted">لا يُرسل النموذج بياناتك إلى أي خادم — يفتح محادثة واتساب معبّأة مسبقاً.</p>
+      <form onSubmit={compose} className="lg:col-span-7">
+        <Card className="flex flex-col gap-5 hover:!translate-y-0">
+          <h3 className={T_CARD_TITLE}>اطلب عرض سعر</h3>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <label className="flex flex-col gap-2"><span className={label}>الاسم</span>
+              <input className={field} value={form.name} onChange={set('name')} required placeholder="اسمك الكامل" /></label>
+            <label className="flex flex-col gap-2"><span className={label}>الشركة</span>
+              <input className={field} value={form.org} onChange={set('org')} placeholder="اسم الشركة أو المتجر" /></label>
+          </div>
+          <label className="flex flex-col gap-2"><span className={label}>الخدمة المطلوبة</span>
+            <select className={field} value={form.service} onChange={set('service')}>
+              <option value="">اختر الخدمة…</option>{SERVICES.map((s) => <option key={s.t} value={s.t}>{s.t}</option>)}
+            </select></label>
+          <label className="flex flex-col gap-2"><span className={label}>تفاصيل الطلب</span>
+            <textarea className={field + ' resize-y leading-[1.8]'} rows="4" value={form.message} onChange={set('message')} placeholder="اكتب باختصار ما تحتاجه" /></label>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <button type="submit" className={BTN_PRIMARY}><WaIcon size={18} /> إرسال عبر واتساب</button>
+            <p className="ar max-w-[34ch] text-[13px] leading-[1.7] text-muted">يفتح محادثة واتساب معبّأة مسبقاً، ولا تُرسل بياناتك إلى أي خادم.</p>
+          </div>
+        </Card>
       </form>
     </div>
   );
@@ -891,41 +1031,34 @@ function ContactBody() {
 
 /* ═══════════════════════════════════════════ تعريف الأقسام */
 
+/* الترتيب يتبع أسئلة الزائر: من أنتم؟ ماذا تقدمون؟ لماذا أنتم؟ كيف تعملون؟
+   لمن؟ ماذا سأحصل؟ عبر أي قنوات؟ ثم الرؤية والقيم، فالدعوة والتواصل. */
 const SECTIONS = [
   { id: 'about',       label: 'من نحن',          eyebrow: 'من نحن',              title: 'شركة تسويق رقمي متخصصة في الحملات الإعلانية والمحتوى', Body: AboutBody },
   { id: 'services',    label: 'خدماتنا',         eyebrow: 'خدماتنا',             title: 'ثماني خدمات تغطي رحلة العميل من أول إعلان إلى آخر عملية شراء', lede: 'كل خدمة قائمة بذاتها، ومصممة لتعمل مع بقية الخدمات ضمن منظومة واحدة.', Body: ServicesBody },
-  { id: 'sectors',     label: 'من نخدم',         eyebrow: 'مجالات عملنا',        title: 'نعمل مع من يريد نتائج تُقاس', lede: 'لكل نوع من الأعمال جمهوره وأهدافه — ولكلٍّ منها حلول مصممة له.', Body: SectorsBody },
-  { id: 'process',     label: 'كيف نعمل',        eyebrow: 'كيف نعمل؟',           title: 'منهجية واضحة تبدأ بالفهم وتنتهي بالقياس والتطوير', lede: 'ثماني خطوات نمر بها في كل حملة ومشروع، مهما اختلف حجمه أو قطاعه.', Body: ProcessBody },
   { id: 'why',         label: 'لماذا أفناد',     eyebrow: 'لماذا أفناد سنا',     title: 'لا ننظر إلى التسويق باعتباره مجرد إعلان أو تصميم', lede: 'بل نراه منظومة متكاملة تبدأ بالفهم وتنتهي بالنتيجة.', Body: WhyBody },
-  { id: 'channels',    label: 'قنوات الوصول',    eyebrow: 'قنوات الوصول',        title: 'التسويق الفعّال يبدأ من معرفة أين يوجد جمهورك', lede: 'نوظف القنوات الرقمية المناسبة وفق طبيعة علامتك وجمهورك وهدفك.', Body: ChannelsBody },
+  { id: 'process',     label: 'كيف نعمل',        eyebrow: 'كيف نعمل؟',           title: 'منهجية واضحة تبدأ بالفهم وتنتهي بالقياس والتطوير', lede: 'ثماني خطوات نمر بها في كل حملة ومشروع، مهما اختلف حجمه أو قطاعه.', Body: ProcessBody },
+  { id: 'sectors',     label: 'من نخدم',         eyebrow: 'مجالات عملنا',        title: 'نعمل مع من يريد نتائج تُقاس', lede: 'لكل نوع من الأعمال جمهوره وأهدافه — ولكلٍّ منها حلول مصممة له.', Body: SectorsBody },
   { id: 'outcomes',    label: 'ماذا نصنع',       eyebrow: 'ماذا نصنع لعملائنا',  title: 'لا نقيس نجاحنا بعدد التصاميم أو المنشورات', lede: 'بل بالعملاء والمبيعات والنمو الذي نضيفه إلى عملك.', Body: OutcomesBody },
+  { id: 'channels',    label: 'قنوات الوصول',    eyebrow: 'قنوات الوصول',        title: 'التسويق الفعّال يبدأ من معرفة أين يوجد جمهورك', lede: 'نوظف القنوات الرقمية المناسبة وفق طبيعة علامتك وجمهورك وهدفك.', Body: ChannelsBody },
   { id: 'vision',      label: 'الرؤية والرسالة', eyebrow: 'الرؤية والرسالة',     title: 'إلى أين نتجه، ولماذا', Body: VisionBody },
   { id: 'values',      label: 'قيمنا',           eyebrow: 'قيمنا',               title: 'خمس قيم تحكم كل مشروع نعمل عليه', Body: ValuesBody },
-  { id: 'partnership', label: 'الشراكة',         eyebrow: 'الشراكة تتجاوز التنفيذ', title: 'نعمل مع العميل كشريك، وليس كمجرد مقدم خدمة', Body: PartnershipBody },
-  { id: 'contact',     label: 'تواصل',           eyebrow: 'تواصل معنا',          title: 'أخبرنا عن علامتك وهدفك، ونعود إليك بمقترح وميزانية واضحة', Body: ContactBody },
+  { id: 'partnership', label: 'الشراكة',         eyebrow: 'الشراكة تتجاوز التنفيذ', title: 'نعمل مع العميل كشريك، وليس كمجرد مقدم خدمة', lede: 'نفهم أهدافكم، نشارككم التفكير، نقترح الفرص، ننفذ الحلول، نتابع النتائج — نجاحكم امتداد لنجاحنا.', Body: PartnershipBody },
+  { id: 'contact',     label: 'تواصل',           eyebrow: 'تواصل معنا',          title: 'أخبرنا عن علامتك وهدفك، ونعود إليك بمقترح وميزانية واضحة', lede: 'املأ النموذج ليفتح لك محادثة واتساب جاهزة، أو تواصل معنا مباشرة.', Body: ContactBody },
 ];
 
 /* ═══════════════════════════════════════════ عرض القسم داخل الصفحة */
 
+/* الأقسام تتناوب بين أرضية الصفحة وأرضية مظلّلة — يفصل بينها اللون لا الخطوط */
 function SectionBlock({ section, index }) {
   const { id, eyebrow, title, lede, Body } = section;
+  const tint = index % 2 === 1;
   return (
-    <section id={id} className="relative z-10 border-t border-line px-5 py-16 sm:px-8 md:px-12 md:py-24">
-      <Rise>
-        <button type="button" onClick={() => go(id)} className="group mb-10 block w-full text-start md:mb-14">
-          <span className="mb-4 flex items-center gap-3">
-            <span className="latin text-xs font-medium text-accent" dir="ltr">{String(index + 1).padStart(2, '0')}</span>
-            <span className="ar text-xs font-medium text-muted">{eyebrow}</span>
-            <span className="ms-auto inline-flex items-center gap-1.5 text-xs font-medium text-muted opacity-0 transition-opacity duration-200 group-hover:opacity-100 md:opacity-60">
-              <span className="ar">افتح القسم</span><OutArrow size={14} />
-            </span>
-          </span>
-          <h2 className="ar max-w-[22ch] text-3xl font-black leading-tight text-ink transition-colors duration-200 group-hover:text-accent sm:text-4xl md:text-5xl"
-              style={{ textWrap: 'balance' }}>{title}</h2>
-          {lede && <div className="mt-5"><Lede>{lede}</Lede></div>}
-        </button>
-      </Rise>
-      <Body />
+    <section id={id} className="relative z-10" style={tint ? { background: 'var(--panel)' } : undefined}>
+      <Container className="py-16 md:py-24">
+        <Rise><SectionHead index={index} eyebrow={eyebrow} title={title} lede={lede} onOpen={() => go(id)} /></Rise>
+        <Body />
+      </Container>
     </section>
   );
 }
@@ -937,63 +1070,93 @@ function SectionPage({ section, index, sections }) {
   const prev = sections[index - 1], next = sections[index + 1];
   return (
     <>
-      <div className="relative overflow-hidden border-b border-line px-5 pb-14 pt-14 sm:px-8 md:px-12 md:pb-20 md:pt-20">
+      <div className="relative overflow-hidden border-b border-line">
         <LogoBackdrop dim />
-        <div className="relative z-10">
+        <Container className="relative z-10 pb-4 pt-[128px] md:pt-[152px]">
           <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE }}>
-            <span className="mb-4 flex items-center gap-3">
-              <span className="latin text-xs font-medium text-accent" dir="ltr">{String(index + 1).padStart(2, '0')}</span>
-              <span className="ar text-xs font-medium text-muted">{eyebrow}</span>
-            </span>
-            <h1 className="ar max-w-[20ch] text-4xl font-black leading-tight text-ink sm:text-5xl md:text-6xl" style={{ textWrap: 'balance' }}>{title}</h1>
-            {lede && <div className="mt-6"><Lede>{lede}</Lede></div>}
+            <button type="button" onClick={() => go('')}
+              className="ar group mb-8 inline-flex items-center gap-1.5 text-sm font-medium text-muted transition-colors hover:text-accent">
+              <span className="inline-block rotate-180 transition-transform duration-300 group-hover:translate-x-1"><Chevron size={15} /></span>
+              الصفحة الرئيسية
+            </button>
+            <SectionHead index={index} eyebrow={eyebrow} title={title} lede={lede} as="h1" large />
           </motion.div>
-        </div>
+        </Container>
       </div>
 
-      <div className="relative z-10 px-5 py-14 sm:px-8 md:px-12 md:py-20"><Body /></div>
+      <Container className="relative z-10 py-14 md:py-20"><Body /></Container>
 
-      <nav className="relative z-10 grid gap-px border-t border-line bg-line sm:grid-cols-2">
-        {[{ s: prev, dir: 'السابق' }, { s: next, dir: 'التالي' }].map(({ s, dir }, i) => (
-          <button key={dir} type="button" disabled={!s} onClick={() => s && go(s.id)}
-            className={'group flex items-center gap-4 bg-canvas px-5 py-8 text-start sm:px-8 md:px-12 ' + (s ? '' : 'cursor-default opacity-40') + (i === 1 ? ' sm:justify-end sm:text-end' : '')}>
-            {i === 0 && <span className="shrink-0 text-muted transition-transform duration-300 group-hover:translate-x-1"><Chevron size={18} /></span>}
-            <span className="flex flex-col gap-1">
-              <span className="ar text-xs font-medium text-muted">{dir}</span>
-              <span className="ar text-lg font-heavy text-ink transition-colors group-hover:text-accent md:text-xl">{s ? s.label : '—'}</span>
-            </span>
-            {i === 1 && <span className="shrink-0 text-muted transition-transform duration-300 group-hover:-translate-x-1"><span className="inline-block rotate-180"><Chevron size={18} /></span></span>}
-          </button>
-        ))}
-      </nav>
+      <Container className="relative z-10 pb-16 md:pb-24">
+        <nav className="grid gap-4 border-t border-line pt-8 sm:grid-cols-2" aria-label="التنقل بين الأقسام">
+          {[{ s: prev, dir: 'القسم السابق' }, { s: next, dir: 'القسم التالي' }].map(({ s, dir }, i) => (
+            <button key={dir} type="button" disabled={!s} onClick={() => s && go(s.id)}
+              className={'group flex items-center gap-4 rounded-3xl border border-line bg-surface px-6 py-5 text-start transition-colors ' +
+                         (s ? 'hover:border-accent' : 'cursor-default opacity-40') + (i === 1 ? ' sm:flex-row-reverse sm:text-end' : '')}>
+              <span className={'shrink-0 text-muted transition-transform duration-300 ' + (i === 0 ? 'rotate-180 group-hover:translate-x-1' : 'group-hover:-translate-x-1')}><Chevron size={18} /></span>
+              <span className="flex flex-1 flex-col gap-1">
+                <span className="ar text-[13px] font-medium text-muted">{dir}</span>
+                <span className="ar text-lg font-heavy text-ink transition-colors group-hover:text-accent">{s ? s.label : '—'}</span>
+              </span>
+            </button>
+          ))}
+        </nav>
+      </Container>
     </>
   );
 }
 
 /* ═══════════════════════════════════════════════════ الفوتر */
 
-const Footer = () => (
-  <footer className="relative z-10 border-t border-line px-5 py-10 sm:px-8 md:px-12">
-    <div className="flex flex-col gap-8">
-      <div className="flex flex-wrap items-end justify-between gap-6">
-        <Logo height={48} />
-        <a href={waLink()} target="_blank" rel="noopener noreferrer"
-           className="ar group inline-flex items-center gap-3 rounded-full bg-btnbg px-6 py-3.5 text-base font-heavy text-btnfg shadow-lg shadow-black/10 transition-transform duration-300 hover:scale-[1.03]">
-          <WaIcon size={18} /> <span className="latin" dir="ltr">{BRAND.phone}</span>
-        </a>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-t border-line pt-6">
-        <div className="flex items-center gap-2">
-          {BRAND.social.map((s) => { const I = SOCIAL_ICONS[s.key]; return (
-            <a key={s.key} href={s.url} aria-label={s.label} target="_blank" rel="noopener noreferrer"
-               className="grid h-8 w-8 place-items-center rounded-full text-muted transition-colors hover:text-accent"><I size={15} /></a>); })}
-          <span className="latin ms-1 text-xs font-medium text-muted" dir="ltr">{BRAND.handle}</span>
+const Footer = ({ sections }) => (
+  <footer className="relative z-10 border-t border-line">
+    <Container className="py-14">
+      <div className="grid gap-10 md:grid-cols-12">
+        <div className="md:col-span-5">
+          <Logo height={50} />
+          <p className={T_BODY + ' mt-5 max-w-[38ch]'}>شركة تسويق رقمي متخصصة في إدارة الحملات الإعلانية وصناعة المحتوى.</p>
+          <div className="mt-6 flex items-center gap-2.5">
+            {BRAND.social.map((s) => { const I = SOCIAL_ICONS[s.key]; return (
+              <a key={s.key} href={s.url} aria-label={s.label} target="_blank" rel="noopener noreferrer"
+                 className="grid h-10 w-10 place-items-center rounded-full border border-line text-ink transition-colors hover:border-accent hover:text-accent"><I size={17} /></a>); })}
+          </div>
         </div>
-        <p className="ar text-xs text-muted">{BRAND.address}</p>
-        <p className="ar text-xs text-muted"><span className="latin" dir="ltr">© 2026</span> {BRAND.full} — جميع الحقوق محفوظة</p>
+
+        <div className="md:col-span-4">
+          <h3 className="ar mb-5 text-[13px] font-medium text-accent">الأقسام</h3>
+          <ul className="grid grid-cols-2 gap-x-6 gap-y-3">
+            {sections.map((s) => (
+              <li key={s.id}>
+                <button type="button" onClick={() => go(s.id)} className="ar text-[15px] text-muted transition-colors hover:text-accent">{s.label}</button>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="md:col-span-3">
+          <h3 className="ar mb-5 text-[13px] font-medium text-accent">تواصل</h3>
+          <ul className="flex flex-col gap-3 text-[15px] text-muted">
+            <li><a href={waLink()} target="_blank" rel="noopener noreferrer" className="latin transition-colors hover:text-accent" dir="ltr">{BRAND.phone}</a></li>
+            <li><a href={'mailto:' + BRAND.email} className="transition-colors hover:text-accent" dir="ltr">{BRAND.email}</a></li>
+            <li className="ar leading-[1.8]">{BRAND.address.replace(/ \| /g, ' · ')}</li>
+          </ul>
+        </div>
       </div>
-    </div>
+
+      <div className="mt-12 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6">
+        <p className="ar text-[13px] text-muted"><span className="latin" dir="ltr">© 2026</span> {BRAND.full} — جميع الحقوق محفوظة</p>
+        <p className="ar text-[13px] text-muted">من الفكرة … إلى الأثر</p>
+      </div>
+    </Container>
   </footer>
+);
+
+/* زر واتساب عائم — في الطرف الأيسر حتى لا يغطي بداية السطر العربي */
+const WhatsAppFab = () => (
+  <a href={waLink()} target="_blank" rel="noopener noreferrer" aria-label="تواصل معنا على واتساب"
+     className="fixed bottom-5 z-30 grid h-14 w-14 place-items-center rounded-full bg-[#25D366] text-white shadow-xl shadow-black/25 transition-transform duration-300 hover:scale-110"
+     style={{ insetInlineEnd: '1.25rem' }}>
+    <WaIcon size={28} />
+  </a>
 );
 
 /* ═══════════════════════════════════════════════════ التطبيق */
@@ -1007,26 +1170,20 @@ function App() {
   useEffect(() => { window.scrollTo(0, 0); }, [route]);
 
   return (
-    <div className="min-h-screen font-sans">
+    <div className="flex min-h-screen flex-col font-sans">
+      <Header sections={SECTIONS} onOpenMenu={() => setMenuOpen(true)} current={route} />
       {isSection ? (
-        <div className="flex min-h-screen flex-col">
-          <Header sections={SECTIONS} onOpenMenu={() => setMenuOpen(true)} current={route} />
-          <main className="flex-1"><SectionPage section={SECTIONS[index]} index={index} sections={SECTIONS} /></main>
-          <Footer />
-        </div>
+        <main className="flex-1" key={route}><SectionPage section={SECTIONS[index]} index={index} sections={SECTIONS} /></main>
       ) : (
-        <>
-          <div className="relative flex min-h-screen flex-col overflow-hidden">
-            <LogoBackdrop />
-            <Header sections={SECTIONS} onOpenMenu={() => setMenuOpen(true)} current={route} />
-            <Hero />
-          </div>
+        <main className="flex-1">
+          <Hero />
           <Ticker />
           <Slider slides={SLIDES} />
-          <main>{SECTIONS.map((s, i) => <SectionBlock key={s.id} section={s} index={i} />)}</main>
-          <Footer />
-        </>
+          {SECTIONS.map((s, i) => <SectionBlock key={s.id} section={s} index={i} />)}
+        </main>
       )}
+      <Footer sections={SECTIONS} />
+      <WhatsAppFab />
       <MenuOverlay open={menuOpen} onClose={closeMenu} sections={SECTIONS} current={route} />
     </div>
   );
